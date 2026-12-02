@@ -25,8 +25,6 @@
   --ink: #1a1a1a;            /* 本文の文字 */
   --muted: #595959;          /* 補助・注釈の文字 */
   --line: #d9d9d9;           /* 区切り線 */
-  --accent: var(--navy);
-  --accent-soft: var(--cl);
   --focus: var(--navy);      /* キーボード操作時の枠 */
 
   /* 印の色（色だけに頼らず、記号と文字でもわかるようにしています） */
@@ -34,6 +32,7 @@
   --ok-bg:   #e8eef5;  --ok-fg:   #2d4a6b;  --ok-line:   #9fb3cc;   /* ○ */
   --care-bg: #fff1d6;  --care-fg: #7d5200;  --care-line: #e0b45a;   /* △ */
   --avoid-bg:#fbe3e1;  --avoid-fg:#9c2a22;  --avoid-line:#e09a94;   /* × */
+  --avoid-row: #fff7f6;                                             /* ×の行の地色 */
   --none-bg: #ededed;  --none-fg: #444b50;  --none-line: #bdbdbd;   /* —（医師の指示） */
 }
 
@@ -83,6 +82,11 @@ button { cursor: pointer; }
   .site-header h1 { font-size: 1.35rem; }
   .site-header .sub { font-size: 0.85rem; }
 }
+@media (max-width: 400px) {
+  .site-header h1 { font-size: 1.2rem; }
+  .draft-badge { margin-left: 4px; padding: 1px 8px; }
+}
+@media (min-width: 641px) { .site-header .sub span { display: inline-block; } }   /* 入りきらないときは説明のかたまりごと次の行へ */
 
 /* ---------- 注意書き（上と下）：白地＋水色の枠 ---------- */
 .notice {
@@ -114,10 +118,10 @@ button { cursor: pointer; }
   padding-left: 10px;
 }
 .hint { color: var(--muted); font-size: 0.92rem; margin: 6px 0 0; }
-.nowrap { white-space: nowrap; }
+.nowrap { display: inline-block; max-width: 100%; }   /* 入るときは1行、入らないときだけ折り返す */
 
 /* 「1. 病名を選ぶ」：左に見出しと病名、右に案内のイラスト */
-.pick { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; align-items: start; }
+.pick { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: start; }
 .pick h2 { grid-column: 1; grid-row: 1; }
 .pick .pick-body { grid-column: 1; grid-row: 2; min-width: 0; }
 .pick .guide-img { grid-column: 2; grid-row: 1 / span 2; width: 190px; height: auto; align-self: center; display: block; }
@@ -125,6 +129,10 @@ button { cursor: pointer; }
   .pick h2 { align-self: center; margin-bottom: 0; }
   .pick .guide-img { grid-row: 1; width: 96px; }
   .pick .pick-body { grid-column: 1 / -1; margin-top: 10px; }
+}
+@media (max-width: 359px) {
+  .pick { column-gap: 10px; }
+  .pick .guide-img { width: 72px; }
 }
 
 /* ---------- 病名のチップ（チェックボックス） ---------- */
@@ -162,6 +170,7 @@ button { cursor: pointer; }
 .tip ul { margin: 0; padding: 0 16px 12px 36px; }
 .tip li { margin: 4px 0; }
 .tip li::marker { color: var(--navy); }
+@media (prefers-reduced-motion: reduce) { .tip summary::before { transition: none; } }
 
 /* ---------- 検索と絞り込み ---------- */
 .search-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
@@ -171,12 +180,12 @@ button { cursor: pointer; }
   width: 100%; min-height: 52px; padding: 10px 48px 10px 14px;
   border: 2px solid var(--navy); border-radius: 12px; background: #fff; font-size: 1.05rem; color: var(--ink);
 }
-.search-box input[type="search"]::placeholder { color: #6b6b6b; }
+.search-box input[type="search"]::placeholder { color: var(--muted); opacity: 1; }
 /* ブラウザが自動で出す「×」は消す（右の「×」ボタンと二重になるため） */
 .search-box input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
 .search-box .clear {
-  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
-  width: 40px; height: 40px; border-radius: 50%; border: none; background: transparent;
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  width: 44px; height: 44px; border-radius: 50%; border: none; background: transparent;
   color: var(--navy); font-size: 1.3rem; line-height: 1;
 }
 .search-box .clear:hover { background: var(--cl); }
@@ -188,8 +197,11 @@ button { cursor: pointer; }
 }
 .btn:hover { background: var(--cl); }
 .btn[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+@media (forced-colors: active) {   /* Windows のハイコントラスト表示でも、押したボタンがわかるように */
+  .btn[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
+}
 .btn-reset { border: 2px dashed var(--muted); color: var(--muted); }
-.btn-reset:hover { background: #f2f2f2; }
+.btn-reset:hover { background: var(--cl); }
 
 .seg { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .seg label {
@@ -236,7 +248,7 @@ button { cursor: pointer; }
 .mark-badge {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 4px 10px; border-radius: 8px; border: 2px solid;
-  font-weight: 700; white-space: nowrap; line-height: 1.2;
+  font-weight: 700; line-height: 1.2;
 }
 .mark-badge .sym { font-size: 1.35em; line-height: 1; }
 .mark-badge .lbl { font-size: 0.85rem; }
@@ -246,7 +258,7 @@ button { cursor: pointer; }
 .m-avoid .mark-badge { background: var(--avoid-bg); color: var(--avoid-fg); border-color: var(--avoid-line); }
 .m-none  .mark-badge { background: var(--none-bg);  color: var(--none-fg);  border-color: var(--none-line); }
 .m-care  { border-color: var(--care-line); }
-.m-avoid { border-color: var(--avoid-line); background: #fff7f6; }
+.m-avoid { border-color: var(--avoid-line); background: var(--avoid-row); }
 .m-best  { border-color: var(--best-line); }
 .mark-head .disease { font-size: 0.95rem; color: var(--muted); font-weight: 700; }
 .mark-row .reason { font-size: 1rem; line-height: 1.55; }
@@ -257,22 +269,22 @@ button { cursor: pointer; }
 }
 .numbers { margin: 2px 0 0; font-size: 0.9rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .numbers .lbl { font-weight: 700; }
-.num { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 1px 8px; white-space: nowrap; color: var(--ink); }
+.num { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 1px 8px; color: var(--ink); }
 .num b { font-weight: 700; }
 .numbers details { flex-basis: 100%; }
-.numbers summary { cursor: pointer; color: var(--navy); text-decoration: underline; width: fit-content; }
+.numbers summary { cursor: pointer; color: var(--navy); text-decoration: underline; width: fit-content; padding: 9px 0; }
 .numbers details[open] summary { margin-bottom: 4px; }
 .numbers .more { display: flex; flex-wrap: wrap; gap: 6px; }
 .alts { margin: 2px 0 0; font-size: 0.95rem; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .alts .lbl { color: var(--muted); font-weight: 700; }
 .alt-link {
-  border: 2px solid var(--navy); background: var(--cl); color: var(--navy);
-  border-radius: 999px; padding: 4px 12px; min-height: 36px; font-weight: 700;
+  border: 2px solid var(--navy); background: #fff; color: var(--navy);
+  border-radius: 999px; padding: 4px 12px; min-height: 44px; font-weight: 700;
 }
-.alt-link:hover { background: #fff; }
+.alt-link:hover { background: var(--cl); }
 .alt-plain { border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; }
 .note { margin: 2px 0 0; font-size: 0.92rem; color: var(--muted); }
-.note summary { cursor: pointer; color: var(--navy); text-decoration: underline; }
+.note summary { cursor: pointer; color: var(--navy); text-decoration: underline; padding: 9px 0; }
 .note[open] summary { margin-bottom: 4px; }
 .empty {
   grid-column: 1 / -1; text-align: center; padding: 40px 16px; color: var(--muted);
@@ -296,14 +308,15 @@ button { cursor: pointer; }
 .to-top {
   position: fixed; right: 14px; bottom: 14px; min-width: 56px; min-height: 56px;
   border-radius: 50%; border: 2px solid #fff; background: var(--navy); color: #fff; font-weight: 700;
-  box-shadow: 0 2px 8px rgba(0,0,0,.25); display: none;
+  box-shadow: 0 0 0 1px var(--line); display: none;
 }
 .to-top.show { display: block; }
 
 /* ---------- 印刷 ---------- */
 @media print {
   body { padding-bottom: 0; }
-  .controls, .to-top, .alt-link, .search-row, .btn-row, .seg, .koala-img { display: none !important; }
+  .controls, .to-top, .search-row, .btn-row, .seg, .koala-img { display: none !important; }
+  .alt-link { border: 1px solid var(--line); background: none; color: var(--ink); min-height: 0; padding: 2px 10px; }
   .card { break-inside: avoid; }
 }
 </style>
@@ -312,10 +325,10 @@ button { cursor: pointer; }
 
 <header class="site-header">
   <div class="wrap">
-    <img class="site-logo" data-img="ロゴ" alt="福岡天神頭痛と肺のクリニックのロゴ" width="64" height="64">
+    <img class="site-logo" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-img="ロゴ" alt="福岡天神頭痛と肺のクリニックのロゴ" width="64" height="64">
     <div>
       <h1>食品えらびガイド <span class="draft-badge">下書き</span></h1>
-      <p class="sub">福岡天神頭痛と肺のクリニック　栄養指導のときに、スタッフと患者さんが一緒に見る目安表</p>
+      <p class="sub"><span>福岡天神頭痛と肺のクリニック</span>　<span>栄養指導のときに、スタッフと患者さんが一緒に見る目安表</span></p>
     </div>
   </div>
 </header>
@@ -331,7 +344,7 @@ button { cursor: pointer; }
   <section class="panel controls" aria-labelledby="h-disease">
     <div class="pick">
       <h2 id="h-disease">1. 病名を選ぶ<span class="nowrap">（いくつでも）</span></h2>
-      <img class="guide-img" data-img="案内" alt="" width="520" height="464">
+      <img class="guide-img" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-img="案内" alt="" width="520" height="464">
       <div class="pick-body">
         <div class="chips" id="disease-chips" role="group" aria-label="病名"></div>
         <p class="hint">病名を選ぶと、その病名の印だけが表示されます。選ばないときは、すべての病名の印が表示されます。</p>
@@ -383,7 +396,7 @@ button { cursor: pointer; }
   <section id="cards" class="cards" aria-label="食品の一覧"></section>
 
   <div class="notice notice-with-img" role="note">
-    <img class="koala-img" data-img="コアラ" alt="" width="300" height="278">
+    <img class="koala-img" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-img="コアラ" alt="" width="300" height="278">
     <div><span class="icon" aria-hidden="true">※</span>印は一般的な目安です。量や体調によって変わります。食事の量は医師・管理栄養士の指示に従ってください。</div>
   </div>
 </main>
@@ -2616,7 +2629,8 @@ const 腎の数字 = ["たんぱく質g", "カリウムmg"];
   /* --- 上へ戻る --- */
   const toTop = $("#to-top");
   window.addEventListener("scroll", () => toTop.classList.toggle("show", window.scrollY > 600), { passive: true });
-  toTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const 動きを減らす = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  toTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: 動きを減らす ? "auto" : "smooth" }));
 
   /* --- その食品・その病名の「実際に表示する印」（腎チェック時は低アルブミンの◎を出さない） --- */
   function 表示する印(f, d) {
@@ -2741,7 +2755,7 @@ const 腎の数字 = ["たんぱく質g", "カリウムmg"];
     状態.表示 = "all"; $("#view-seg input[value=all]").checked = true; 表示ボタンの見た目();
     描画();
     q.focus({ preventScroll: true });
-    window.scrollTo({ top: $("#h-search").getBoundingClientRect().top + window.scrollY - 10, behavior: "smooth" });
+    window.scrollTo({ top: $("#h-search").getBoundingClientRect().top + window.scrollY - 10, behavior: 動きを減らす ? "auto" : "smooth" });
   });
 
   描画();
