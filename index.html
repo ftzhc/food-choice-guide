@@ -312,6 +312,50 @@ button { cursor: pointer; }
 }
 .to-top.show { display: block; }
 
+/* ---------- 主食の早見表・からだに合わせる・低栄養の確認 ---------- */
+.fold { border: 1px solid var(--line); border-radius: 12px; background: #fff; margin-top: 10px; }
+.fold > summary {
+  cursor: pointer; padding: 12px 14px; font-weight: 700; color: var(--navy); min-height: 48px;
+  list-style: none; display: flex; align-items: center; gap: 8px;
+}
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::before { content: "▸"; transition: transform .15s; }
+.fold[open] > summary::before { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .fold > summary::before { transition: none; } }
+.fold-body { padding: 0 14px 14px; }
+.fold-body p { margin: 6px 0; }
+.small { font-size: 0.9rem; color: var(--muted); }
+.staple-table { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 0.98rem; }
+.staple-table th, .staple-table td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; vertical-align: top; }
+.staple-table thead th { background: var(--cl); color: var(--navy); }
+.staple-table td.n, .staple-table th.n { text-align: right; white-space: nowrap; }
+.body-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 14px; margin: 8px 0; }
+.field label { display: block; font-weight: 700; color: var(--navy); font-size: 0.95rem; }
+.field .unit { display: flex; align-items: center; gap: 6px; }
+.field input[type="text"] {
+  width: 100%; min-height: 48px; padding: 8px 10px; font-size: 1.1rem;
+  border: 2px solid var(--navy); border-radius: 10px; background: #fff; color: var(--ink);
+}
+.opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.opt {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px;
+  border: 2px solid var(--navy); border-radius: 10px; background: #fff; color: var(--navy); font-weight: 700; cursor: pointer;
+}
+.opt input { width: 20px; height: 20px; margin: 0; accent-color: var(--navy); }
+.opt.on, .opt:has(input:checked) { background: var(--cl); }
+.opt:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.body-result { margin-top: 10px; display: grid; gap: 8px; }
+.res-box { border: 2px solid var(--cyan); border-radius: 10px; padding: 10px 14px; background: #fff; }
+.res-box .big { font-size: 1.25rem; font-weight: 700; color: var(--navy); }
+.res-note { background: var(--cl); border-radius: 10px; padding: 10px 14px; }
+.res-care { background: #fff1cf; border: 2px solid #d9a93a; border-radius: 10px; padding: 10px 14px; font-weight: 700; }
+.res-staff { border: 1px dashed var(--muted); border-radius: 10px; padding: 8px 12px; font-size: 0.9rem; color: var(--muted); }
+.res-box ul, .res-note ul { margin: 4px 0 0; padding-left: 22px; }
+.lowalb { margin-top: 12px; border: 2px solid var(--cyan); border-radius: 12px; padding: 12px 14px; background: #fff; }
+.lowalb[hidden] { display: none; }
+.lowalb h3 { margin: 0 0 6px; font-size: 1.05rem; color: var(--navy); }
+.staple-line { margin: 2px 0 0; font-size: 0.95rem; background: var(--cl); border-radius: 8px; padding: 6px 10px; }
+
 /* ---------- 印刷 ---------- */
 @media print {
   body { padding-bottom: 0; }
@@ -361,7 +405,81 @@ button { cursor: pointer; }
       </div>
     </div>
 
+    <div class="lowalb" id="lowalb" hidden>
+      <h3>低アルブミン血症：まず理由の確認から</h3>
+      <p>アルブミンは、食事が足りないときのほかに、<b>炎症・むくみ・腎臓・肝臓の病気</b>でも下がります。理由は医師が検査と診察で確認します。</p>
+      <p class="small">スタッフ用：いま考えられている理由（医師の見立て）を選ぶと、下のコツが変わります。いくつでも選べます。</p>
+      <div class="opts" id="cause-opts" role="group" aria-label="いま考えられている理由">
+        <label class="opt"><input type="checkbox" value="不明" checked>まだわからない</label>
+        <label class="opt"><input type="checkbox" value="食事">食事が足りない</label>
+        <label class="opt"><input type="checkbox" value="炎症">病気や炎症の影響</label>
+        <label class="opt"><input type="checkbox" value="腎臓">腎臓</label>
+        <label class="opt"><input type="checkbox" value="肝臓">肝臓</label>
+      </div>
+      <div class="res-note" id="cause-tips" aria-live="polite"></div>
+      <details class="fold" id="mal-fold">
+        <summary>低栄養の確認（スタッフ用）</summary>
+        <div class="fold-body">
+          <p class="small">体重の変化とBMIは、下の「からだに合わせる」に入れた数字から自動で入ります。</p>
+          <ul id="mal-auto" class="small"></ul>
+          <div class="opts" role="group" aria-label="食事と病気の確認">
+            <label class="opt"><input type="checkbox" id="mal-intake">食事の量がへっている（1週間以上いつもの半分以下、または2週間以上少なめ）</label>
+            <label class="opt"><input type="checkbox" id="mal-disease">病気や炎症がある（医師・スタッフが判断）</label>
+          </div>
+          <div class="res-box" id="mal-result" aria-live="polite"></div>
+          <p class="res-staff">スタッフ用の注記：GLIM基準（体の変化1つ以上＋原因1つ以上）を参考にした目安です。筋肉の量と正式なスクリーニングは含みません。診断や、栄養食事指導料の算定の記録にはなりません。</p>
+        </div>
+      </details>
+    </div>
+
     <div class="tips" id="tips" hidden></div>
+  </section>
+
+  <!-- 主食の量・からだに合わせる -->
+  <section class="panel controls" aria-labelledby="h-body">
+    <h2 id="h-body">主食の量のめやす<span class="nowrap">（入れなくても使えます）</span></h2>
+    <p class="hint">食品カードの「1回量の目安」は一般的な量です。体の大きさや動く量で、ちょうどよい量は変わります。</p>
+
+    <details class="fold" id="staple-fold">
+      <summary>主食の量をそろえる早見表（ごはん茶わん1杯と同じくらいのエネルギー）</summary>
+      <div class="fold-body">
+        <table class="staple-table">
+          <thead><tr><th>主食</th><th>ごはん1杯（約230kcal）と同じくらいの量</th><th class="n">糖質</th><th class="n">食塩</th></tr></thead>
+          <tbody id="staple-rows"></tbody>
+        </table>
+        <p class="small">おおよその値です。食パン6枚切り1枚は、ごはん約3分の2杯（100g）と同じくらいです。パン・麺は食塩が入るので、増やすときは食塩にも気をつけます。</p>
+        <p class="small"><b>血糖の薬・インスリンを使っている人は、主食の量を変える前に医師に相談してください。</b>糖質の量の指示がある人は、その指示が優先です。</p>
+      </div>
+    </details>
+
+    <details class="fold" id="body-fold">
+      <summary>からだに合わせる（年齢・身長・体重から、エネルギーと主食の量のめやすを出す）</summary>
+      <div class="fold-body">
+        <p class="small">スタッフが入力します。名前などは入れません。入れた数字は保存されず、ページを閉じると消えます。<b>妊娠中・授乳中の人、18歳未満の人は使えません。</b></p>
+        <div class="body-grid">
+          <div class="field"><label for="b-age">年齢</label><div class="unit"><input type="text" inputmode="numeric" id="b-age" autocomplete="off" placeholder="例：68"><span>歳</span></div></div>
+          <div class="field"><label for="b-h">身長</label><div class="unit"><input type="text" inputmode="decimal" id="b-h" autocomplete="off" placeholder="例：160"><span>cm</span></div></div>
+          <div class="field"><label for="b-w">いまの体重</label><div class="unit"><input type="text" inputmode="decimal" id="b-w" autocomplete="off" placeholder="例：55"><span>kg</span></div></div>
+          <div class="field"><label for="b-w6">6か月前の体重（わかれば）</label><div class="unit"><input type="text" inputmode="decimal" id="b-w6" autocomplete="off" placeholder="例：58"><span>kg</span></div></div>
+        </div>
+        <div class="opts" role="radiogroup" aria-label="ふだんの動き">
+          <label class="opt"><input type="radio" name="b-act" value="low" checked>座っていることが多い</label>
+          <label class="opt"><input type="radio" name="b-act" value="mid">立ち仕事・よく歩く</label>
+        </div>
+        <div class="opts" role="group" aria-label="あてはまるもの">
+          <label class="opt"><input type="checkbox" id="b-edema">むくみ・腹水・心不全・透析がある</label>
+          <label class="opt"><input type="checkbox" id="b-preg">妊娠中・授乳中</label>
+          <label class="opt"><input type="checkbox" id="b-muscle">筋肉質（スポーツや筋力トレーニングを続けている）</label>
+        </div>
+        <div class="opts" id="b-intent-row" role="radiogroup" aria-label="体重がへった理由" hidden>
+          <span class="small" style="align-self:center">体重がへっています。自分でへらしましたか？</span>
+          <label class="opt"><input type="radio" name="b-intent" value="no">いいえ（へらすつもりはなかった）</label>
+          <label class="opt"><input type="radio" name="b-intent" value="yes">はい（自分でへらした）</label>
+        </div>
+        <div class="body-result" id="body-result" aria-live="polite"></div>
+        <button type="button" class="btn btn-reset" id="b-clear" style="margin-top:10px">入れた数字を消す</button>
+      </div>
+    </details>
   </section>
 
   <!-- 2. 食品をさがす -->
@@ -408,7 +526,7 @@ button { cursor: pointer; }
       <span class="unchecked" id="checked-status"></span>
       <span>食品数：<b id="total"></b> 品</span>
     </div>
-    <p>印・理由・数字は、日本の主な診療ガイドラインと「日本人の食事摂取基準」の一般的な考え方をもとに付け、医師・管理栄養士が確認しています。数字は「日本食品標準成分表」などをもとにしたおおよその値で、製品や店によって変わります。</p>
+    <p>食品の印・理由・数字は、日本の主な診療ガイドラインと「日本人の食事摂取基準」の一般的な考え方をもとに付け、医師・管理栄養士が確認しています。「主食の量のめやす」「からだに合わせる」「低アルブミン血症の理由の確認」は新しく加えた欄で、確認中です。数字は「日本食品標準成分表」などをもとにしたおおよその値で、製品や店によって変わります。</p>
     <p>このページは何も保存せず、外部との通信も行いません。</p>
   </div>
 </footer>
@@ -429,8 +547,8 @@ window.addEventListener("error", function (e) {
 /* =========================================================
    ■ 設定（ここを書きかえると画面に反映されます）
    ========================================================= */
-const 最終更新日 = "2026年12月8日";
-const 確認状況 = "医師・管理栄養士確認：済（2026年12月8日）";   // 確認がすんだら「医師・管理栄養士確認：済（2026年○月○日）」のように書きかえる
+const 最終更新日 = "2026年12月10日";
+const 確認状況 = "医師・管理栄養士確認：食品の印は済（2026年12月8日）／新しい欄は確認中";   // 確認がすんだら「医師・管理栄養士確認：済（2026年○月○日）」のように書きかえる
 
 /* =========================================================
    ■ 食品データ（ここから）
@@ -2435,14 +2553,110 @@ const 病名一覧 = [
   {
     key: "低アルブミン血症",
     コツ: [
+      "アルブミンは、食事のほかに、炎症・むくみ・腎臓・肝臓の病気でも下がる。まず理由を医師が確認する。",
       "毎食、肉・魚・卵・大豆製品・乳製品のうち1〜2品を食べる。",
-      "食欲がないときは、少量で栄養の多いもの（卵、チーズ、牛乳、ヨーグルト、ツナ缶、豆腐）を間食に。",
       "主食（ごはん・パン）もしっかり。エネルギーが足りないと、たんぱく質が体づくりに使われない。",
-      "麺類やおにぎりだけの食事には、卵や肉を足す。",
-      "腎臓や肝臓の病気が原因のときは、たんぱく質の量は医師の指示に従う。"
+      "体重を月に1回はかる。へってきたら医師・管理栄養士に伝える。",
+      "腎臓や肝臓の病気が理由のときは、たんぱく質の量は医師の指示に従う（自分で増やさない・減らさない）。"
     ]
   }
 ];
+
+/* =========================================================
+   ■ 主食の早見表（ごはん茶わん1杯 150g・約230kcal と同じくらいのエネルギーになる量）
+   数字はおおよその値。管理栄養士が直すときは、ここを書きかえる
+   ========================================================= */
+const 主食早見 = [
+  { 名: "ごはん",            量: "茶わん1杯（150g）",       糖質: 55, 食塩: "0g" },
+  { 名: "食パン（6枚切り）", 量: "1枚半（90g）",            糖質: 39, 食塩: "1.1g" },
+  { 名: "ロールパン",        量: "2個半（75g）",            糖質: 35, 食塩: "0.9g" },
+  { 名: "うどん（ゆで）",    量: "1玉（250g）",             糖質: 52, 食塩: "0.8g＋つゆ" },
+  { 名: "そば（ゆで）",      量: "1玉弱（180g）",           糖質: 43, 食塩: "0g＋つゆ" },
+  { 名: "スパゲッティ",      量: "乾めん65g（1人前の約3分の2）", 糖質: 46, 食塩: "0g＋ソース" },
+  { 名: "切りもち",          量: "2個（100g）",             糖質: 50, 食塩: "0g" }
+];
+
+/* =========================================================
+   ■ 「からだに合わせる」の計算の決まり（目安。診断ではありません）
+   ・目標の体重 ＝ 身長(m)×身長(m)×22（65歳以上は22〜25）  …日本糖尿病学会の目標体重の考え方
+   ・1日のエネルギー ＝ 目標の体重 × 係数（座っていることが多い 25〜30、立ち仕事・よく歩く 30〜35）
+   ・やせている人・思いがけず体重がへった人は、少なくとも「いまの体重×30」より下にしない
+   ・やせの線：BMI 18.5未満（70歳以上は20未満）、体重減少：6か月で5%をこえる  …GLIM基準を参考
+   ・1食のごはんの量は、下の「主食表」で決める（管理栄養士が直せます）
+   ========================================================= */
+const からだ設定 = {
+  年齢範囲: [18, 110], 身長範囲: [120, 210], 体重範囲: [25, 200],
+  係数: { low: [25, 30], mid: [30, 35] },
+  /* 1日のエネルギー（幅のまん中）が左の数字以下なら、1食のごはんは右のg */
+  主食表: [[1300, 100], [1500, 130], [1700, 150], [1900, 180], [2100, 200], [Infinity, 230]],
+  ごはんkcal100g: 156, 食パン1枚kcal: 149, うどん1玉kcal: 238
+};
+
+/* 数字を読む（全角の数字も半角に直す）。読めなければ null */
+function 数を読む(v) {
+  if (v == null) return null;
+  const t = String(v).normalize("NFKC").replace(/[\s,]/g, "").replace(/(歳|才|cm|kg|ｃｍ|ｋｇ|キロ|センチ)$/i, "");
+  if (t === "" || !/^\d+(\.\d+)?$/.test(t)) return null;
+  return Number(t);
+}
+
+/* からだの計算（画面とは切りはなした、数字だけの計算）。テストしやすいようにここにまとめる */
+function からだ計算(入力) {
+  const S = からだ設定;
+  const 年齢 = 数を読む(入力.年齢), 身長 = 数を読む(入力.身長), 体重 = 数を読む(入力.体重);
+  const 前 = (入力.前体重 == null || String(入力.前体重).trim() === "") ? null : 数を読む(入力.前体重);
+  const 空 = (x) => x == null || String(x).trim() === "";
+  if (空(入力.年齢) && 空(入力.身長) && 空(入力.体重)) return { 状態: "未入力" };
+  if (空(入力.年齢) || 空(入力.身長) || 空(入力.体重)) return { 状態: "途中", 文: "年齢・身長・いまの体重の3つを入れると、めやすが出ます。" };
+  if (年齢 == null || 身長 == null || 体重 == null) return { 状態: "誤り", 文: "数字だけを入れてください（例：年齢 68、身長 160、体重 55）。" };
+  if (身長 < 3) return { 状態: "誤り", 文: "身長は cm で入れてください（例：160）。" };
+  if (年齢 < S.年齢範囲[0]) return { 状態: "対象外", 文: "18歳未満の方は、この計算は使えません。医師・管理栄養士が個別に決めます。" };
+  if (年齢 > S.年齢範囲[1] || 身長 < S.身長範囲[0] || 身長 > S.身長範囲[1] || 体重 < S.体重範囲[0] || 体重 > S.体重範囲[1])
+    return { 状態: "誤り", 文: "数字をもう一度確かめてください（身長は cm、体重は kg）。" };
+  const m = 身長 / 100, bmi = 体重 / (m * m);
+  if (bmi < 10 || bmi > 60) return { 状態: "誤り", 文: "数字をもう一度確かめてください（身長と体重が入れかわっていませんか）。" };
+  if (入力.妊娠) return { 状態: "対象外", 文: "妊娠中・授乳中の方は、この計算は使えません。医師・管理栄養士が個別に決めます。" };
+  if (前 == null && !空(入力.前体重)) return { 状態: "誤り", 文: "6か月前の体重は、数字だけを入れてください（わからなければ空のままで大丈夫です）。" };
+  let 減少率 = null;
+  if (前 != null) {
+    if (前 < S.体重範囲[0] || 前 > S.体重範囲[1]) return { 状態: "誤り", 文: "6か月前の体重をもう一度確かめてください。" };
+    減少率 = (前 - 体重) / 前 * 100;
+    if (Math.abs(減少率) > 30) return { 状態: "誤り", 文: "6か月前の体重をもう一度確かめてください（変化が大きすぎます）。" };
+  }
+  if (入力.むくみ) return { 状態: "むくみ", 文: "むくみ・腹水・心不全・透析がある方は、体重では判断できません。エネルギーや主食の量は、医師・管理栄養士が決めます。" };
+
+  const やせ線 = 年齢 >= 70 ? 20 : 18.5;
+  const やせ = bmi < やせ線;
+  const 減少あり = 減少率 != null && 減少率 > 5;
+  const 意図未回答 = 減少あり && 入力.意図 !== "yes" && 入力.意図 !== "no";
+  const 意図しない減少 = 減少あり && 入力.意図 !== "yes";      /* 答えがないときは安全側（意図しない）として扱う */
+  const 自分でへらしたやせ = 減少あり && 入力.意図 === "yes" && やせ;
+  const 守る = やせ || 意図しない減少;                          /* 体重をへらさないことを優先する人 */
+
+  const 目標 = 年齢 >= 65 ? [22 * m * m, 25 * m * m] : [22 * m * m, 22 * m * m];
+  const k = S.係数[入力.活動 === "mid" ? "mid" : "low"];
+  let lo = 目標[0] * k[0], hi = 目標[1] * k[1];
+  if (守る) { lo = Math.max(lo, 体重 * 30); hi = Math.max(hi, 体重 * 35); }
+  const まるめ = (x) => Math.round(x / 50) * 50;
+  lo = まるめ(lo); hi = まるめ(hi);
+  if (hi < lo + 100) hi = lo + 100;
+  const 肥満 = bmi >= 25;
+  const 減量の案内 = 肥満 && !守る && !減少あり && 年齢 < 65 && !入力.筋肉質;
+  const 減量kcal = 減量の案内 ? まるめ(目標[0] * 25) : null;
+  const 中 = 減量の案内 ? 減量kcal : (lo + hi) / 2;          /* 体重をへらしたい人は、へらすときのめやすで主食の量を決める */
+  let ごはん = S.主食表[S.主食表.length - 1][1];
+  for (const [上限, g] of S.主食表) { if (中 <= 上限) { ごはん = g; break; } }
+  const 主食kcal = ごはん * S.ごはんkcal100g / 100;
+  const 半 = (x) => Math.round(x * 2) / 2;
+  return {
+    状態: "計算", bmi: Math.round(bmi * 10) / 10, やせ線, やせ, 肥満, bmi30以上: bmi >= 30,
+    減少率: 減少率 == null ? null : Math.round(減少率 * 10) / 10, 減少あり, 意図未回答, 意図しない減少, 自分でへらしたやせ, 守る,
+    kcal: [lo, hi], ごはん, 食パン枚: 半(主食kcal / S.食パン1枚kcal), うどん玉: 半(主食kcal / S.うどん1玉kcal),
+    減量の案内, 減量kcal,
+    高齢で肥満: 肥満 && 年齢 >= 65 && !守る, 筋肉質で肥満: 肥満 && !!入力.筋肉質 && !守る,
+    高齢でやせぎみ: 年齢 >= 65 && !やせ && bmi < 21.5, 年齢75以上: 年齢 >= 75
+  };
+}
 
 /* 分類の一覧（画面のボタンの順番。食品データの "分類" はこの中から選ぶ） */
 const 分類の一覧 = ["主食", "肉", "魚", "卵・乳製品", "大豆製品", "野菜", "果物", "汁物・麺類", "菓子・甘い飲み物", "お酒", "調味料", "外食・コンビニ"];
@@ -2547,7 +2761,7 @@ const 腎の数字 = ["たんぱく質g", "カリウムmg"];
   const 分類一覧 = 分類の一覧.filter((c) => 食品データ.some((f) => f["分類"] === c));
 
   /* --- 画面の状態（何も保存しません。ページを閉じると消えます） --- */
-  const 状態 = { 病名: new Set(), 腎: false, 検索: "", 完全一致: null, 分類: null, 表示: "all" };
+  const 状態 = { 病名: new Set(), 腎: false, 検索: "", 完全一致: null, 分類: null, 表示: "all", からだ: { 状態: "未入力" } };
 
   /* --- 病名チップ --- */
   const chips = $("#disease-chips");
@@ -2609,6 +2823,7 @@ const 腎の数字 = ["たんぱく質g", "カリウムmg"];
     状態.分類 = null;
     catBox.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(!x.dataset.cat)));
     状態.表示 = "all"; $("#view-seg input[value=all]").checked = true; 表示ボタンの見た目();
+    からだを消す(); 低栄養を消す();
     描画();
   });
 
@@ -2623,7 +2838,7 @@ const 腎の数字 = ["たんぱく質g", "カリウムmg"];
   /* --- フッター --- */
   $("#updated").textContent = 最終更新日;
   $("#checked-status").textContent = 確認状況;
-  $("#checked-status").classList.toggle("unchecked", /未/.test(確認状況));
+  $("#checked-status").classList.toggle("unchecked", /未|確認中/.test(確認状況));
   $("#total").textContent = 食品データ.length;
 
   /* --- 上へ戻る --- */
@@ -2697,6 +2912,7 @@ const 腎の数字 = ["たんぱく質g", "カリウムmg"];
     return `<article class="card">
       <div class="card-head"><h3>${esc(f["名前"])}</h3><span class="cat-tag">${esc(f["分類"])}</span></div>
       <p class="serving">1回量の目安：<b>${esc(f["目安量"] || "—")}</b></p>
+      ${主食の一言(f)}
       <ul class="marks" aria-label="病名ごとの印">${印行}</ul>
       ${腎}
       ${数字を描く(f, 表示病名)}
@@ -2726,10 +2942,144 @@ const 腎の数字 = ["たんぱく質g", "カリウムmg"];
     return list.map((f, i) => [順位(f), i, f]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
   }
 
+  /* =========================================================
+     主食の早見表・からだに合わせる・低アルブミン血症の理由の確認
+     ========================================================= */
+  $("#staple-rows").innerHTML = 主食早見.map((r) =>
+    `<tr><th scope="row">${esc(r.名)}</th><td>${esc(r.量)}</td><td class="n">約${esc(r.糖質)}g</td><td class="n">${esc(r.食塩)}</td></tr>`
+  ).join("");
+
+  /* 主食のカードに足す一言（ごはん茶わん1杯とくらべたエネルギー、からだに合わせた量） */
+  function 主食の一言(f) {
+    if (f["分類"] !== "主食") return "";
+    const kcal = (f["数字"] || {})["エネルギーkcal"];
+    const B = 状態.からだ;
+    const 行 = [];
+    if (f["名前"] === "白ごはん" || f["名前"] === "玄米・麦ごはん") {
+      if (B.状態 === "計算") 行.push(`からだに合わせた1食のめやす：<b>約${B.ごはん}g</b>${B.守る ? "（これより少なくしない）" : ""}`);
+    } else if (typeof kcal === "number" && kcal > 0) {
+      const 杯 = Math.round(kcal / 230 * 10) / 10;
+      行.push(`この量のエネルギーは、<b>ごはん茶わん約${杯}杯ぶん</b>（茶わん1杯150g＝約230kcal）`);
+      if (f["名前"] === "食パン" && B.状態 === "計算") 行.push(`からだに合わせた1食のめやす：<b>6枚切り約${B.食パン枚}枚</b>`);
+    }
+    return 行.length ? `<p class="staple-line">${行.join("<br>")}</p>` : "";
+  }
+
+  const bEl = { 年齢: $("#b-age"), 身長: $("#b-h"), 体重: $("#b-w"), 前体重: $("#b-w6"), むくみ: $("#b-edema"), 妊娠: $("#b-preg"), 筋肉質: $("#b-muscle") };
+  function からだの入力() {
+    const 意図 = document.querySelector('input[name="b-intent"]:checked');
+    const 活動 = document.querySelector('input[name="b-act"]:checked');
+    return { 年齢: bEl.年齢.value, 身長: bEl.身長.value, 体重: bEl.体重.value, 前体重: bEl.前体重.value,
+      活動: 活動 ? 活動.value : "low", むくみ: bEl.むくみ.checked, 妊娠: bEl.妊娠.checked, 筋肉質: bEl.筋肉質.checked, 意図: 意図 ? 意図.value : null };
+  }
+  function 選択の見た目(root) {
+    root.querySelectorAll(".opt").forEach((l) => { const i = l.querySelector("input"); if (i) l.classList.toggle("on", i.checked); });
+  }
+  function からだを描く() {
+    const B = 状態.からだ = からだ計算(からだの入力());
+    const out = $("#body-result");
+    $("#b-intent-row").hidden = !(B.状態 === "計算" && B.減少あり);
+    選択の見た目($("#body-fold"));
+    if (B.状態 === "未入力") { out.innerHTML = ""; 低栄養を描く(); return; }
+    if (B.状態 !== "計算") { out.innerHTML = `<div class="${B.状態 === "途中" ? "res-note" : "res-care"}">${esc(B.文)}</div>`; 低栄養を描く(); return; }
+    const 部 = [];
+    部.push(`<div class="res-box">
+      <div>1日のエネルギーのめやす：<span class="big">約${B.kcal[0].toLocaleString()}〜${B.kcal[1].toLocaleString()}kcal</span></div>
+      <div>1食の主食のめやす：<span class="big">ごはん 約${B.ごはん}g</span>（食パン6枚切りなら約${B.食パン枚}枚、ゆでうどんなら約${B.うどん玉}玉）</div>
+      <div class="small">BMI ${B.bmi}（体重kg÷身長m÷身長m）。計算のめやすです。実際の量は医師・管理栄養士と決めます。血糖の薬・インスリンを使っている人は、主食の量を変える前に医師に相談してください。</div>
+    </div>`);
+    if (B.守る) 部.push(`<div class="res-care">いまは体重をへらさないことが大切です。主食はめやすより少なくせず、毎食たんぱく質のおかず（肉・魚・卵・大豆・乳）を1品つけましょう。</div>`);
+    if (B.意図未回答) 部.push(`<div class="res-note">6か月で体重が約${B.減少率}%へっています。上の「自分でへらしましたか？」を選んでください。</div>`);
+    if (B.意図しない減少 && !B.意図未回答) 部.push(`<div class="res-staff">スタッフ用：思いがけない体重減少（6か月で約${B.減少率}%）があります。原因の確認が必要です。医師に伝えてください。</div>`);
+    if (B.自分でへらしたやせ) 部.push(`<div class="res-staff">スタッフ用：体重が少なめで、自分で体重をへらしています。医師に伝えてください。</div>`);
+    if (B.高齢でやせぎみ) 部.push(`<div class="res-note">65歳以上の方は、体重をへらさないようにしましょう。食事の量が落ちてきたら、早めに相談してください。</div>`);
+    if (B.減量の案内) 部.push(`<div class="res-note"><b>体重をへらしたい人のコツ</b>
+      <ul>
+        <li>3〜6か月で、いまの体重の3%（${Math.round(数を読む(bEl.体重.value) * 0.03 * 10) / 10}kgくらい）をゆっくりへらすのが目標。</li>
+        <li>へらすときのエネルギーのめやすは、1日 約${B.減量kcal.toLocaleString()}kcal。主食はぬかずに、量をそろえる。</li>
+        <li>まず、甘い飲み物・菓子・お酒・揚げ物からへらす。</li>
+        <li>毎食たんぱく質のおかずを1品。筋肉を落とさない。</li>
+        <li>体重を毎日同じ時間にはかる。</li>
+      </ul></div>`);
+    if (B.高齢で肥満) 部.push(`<div class="res-note">65歳以上の方は、体重をへらすかどうかを医師・管理栄養士と決めます（筋肉を落とさないため、急にへらしません）。</div>`);
+    if (B.筋肉質で肥満) 部.push(`<div class="res-note">筋肉の多い方は、BMIが高く出ます。BMIだけでは判断せず、おなかまわりや体脂肪もあわせて見ます。体重をへらす言葉は出していません。</div>`);
+    if (B.肥満 && !B.筋肉質で肥満 && !B.守る) 部.push(`<div class="res-staff">スタッフ用：BMI 25以上は「肥満」の目安です（筋肉質の方は「筋肉質」にチェック）。${B.bmi30以上 ? "BMI 30以上は、医師の指示で栄養食事指導の対象になる場合があります（算定の要件は最新の通知で確認）。" : ""}</div>`);
+    if (B.年齢75以上) 部.push(`<div class="res-staff">スタッフ用：75歳以上の方は、いまの体重や食べられる量を見て、個別に決めます。</div>`);
+    out.innerHTML = 部.join("");
+    低栄養を描く();
+  }
+  function からだを消す() {
+    [bEl.年齢, bEl.身長, bEl.体重, bEl.前体重].forEach((e) => { e.value = ""; });
+    [bEl.むくみ, bEl.妊娠, bEl.筋肉質].forEach((e) => { e.checked = false; });
+    document.querySelectorAll('input[name="b-intent"]').forEach((e) => { e.checked = false; });
+    $('input[name="b-act"][value="low"]').checked = true;
+    からだを描く();
+  }
+  let からだ待ち = null;
+  $("#body-fold").addEventListener("input", () => { clearTimeout(からだ待ち); からだ待ち = setTimeout(() => { からだを描く(); 描画(); }, 250); });
+  $("#body-fold").addEventListener("change", () => { clearTimeout(からだ待ち); からだを描く(); 描画(); });
+  $("#b-clear").addEventListener("click", () => { からだを消す(); 描画(); });
+
+  /* --- 低アルブミン血症：理由の確認と、低栄養の確認 --- */
+  const 理由のコツ = {
+    "不明": ["毎食、たんぱく質のおかず（肉・魚・卵・大豆・乳）を1品。", "主食をぬかない。", "体重を月に1回はかる。", "理由は医師が調べています。たんぱく質を大きく増やす・減らすのは、医師に確認してから。"],
+    "食事": ["食欲がないときは、3食にこだわらず、間食に卵・チーズ・牛乳・ヨーグルト・ツナ缶・豆腐を足す。", "麺類やおにぎりだけの食事には、卵や肉を足す。", "かみにくい・飲みこみにくいときは、やわらかいもの（豆腐・卵・ヨーグルト）を。むせる人は、もち・パン・ナッツに注意。", "買い物や料理が大変なときは、缶詰・冷凍食品・総菜も使う。"],
+    "炎症": ["アルブミンは病気の勢いでも下がります。食事だけで上げようとせず、治療を続けながら、食事の量を落とさないことが大切。", "食べられる量がへってきたら、早めに医師・管理栄養士に伝える。"],
+    "腎臓": ["たんぱく質・食塩・カリウムの量は、医師の指示にしたがう。自分で増やさない・減らさない。", "「腎臓の病気がある・透析中」に自動でチェックを入れました（食品カードに注意が出ます）。"],
+    "肝臓": ["たんぱく質を自分の判断で減らさない。量は医師の指示にしたがう。", "寝る前の軽い食事をすすめられることがあります（1日の量の中から分けます。上乗せではありません）。", "お酒は医師の指示にしたがう。"]
+  };
+  const causeBox = $("#cause-opts");
+  function 理由を読む() { return [...causeBox.querySelectorAll("input:checked")].map((i) => i.value); }
+  causeBox.addEventListener("change", (e) => {
+    const 不明 = causeBox.querySelector('input[value="不明"]');
+    if (e.target.value === "不明" && e.target.checked) causeBox.querySelectorAll("input").forEach((i) => { if (i !== 不明) i.checked = false; });
+    else if (e.target.value !== "不明" && e.target.checked) 不明.checked = false;
+    if (!理由を読む().length) 不明.checked = true;
+    if (理由を読む().includes("腎臓") && !状態.腎) {
+      状態.腎 = true; $("#kidney").checked = true; $("#kidney").closest("label").classList.add("on"); $("#kidney-info").hidden = false;
+    }
+    低栄養を描く(); 描画();
+  });
+  $("#mal-fold").addEventListener("change", () => 低栄養を描く());
+  function 低栄養を描く() {
+    const box = $("#lowalb");
+    box.hidden = !状態.病名.has("低アルブミン血症");
+    if (box.hidden) return;
+    選択の見た目(box);
+    const 理由 = 理由を読む();
+    const 複数 = 理由.length >= 2;
+    $("#cause-tips").innerHTML = (複数 ? `<p><b>理由がいくつかあるときは、食事の量は医師・管理栄養士が決めます。</b></p>` : "") +
+      理由.map((r) => `<p><b>${esc({ "不明": "まだわからないとき", "食事": "食事が足りないとき", "炎症": "病気や炎症の影響があるとき", "腎臓": "腎臓が理由のとき", "肝臓": "肝臓が理由のとき" }[r])}</b></p><ul>${理由のコツ[r].map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`).join("");
+    const B = 状態.からだ;
+    const 自動 = [];
+    let 体 = false, 判断不可 = false;
+    if (B.状態 === "計算") {
+      if (B.意図しない減少) { 体 = true; 自動.push(`体重：6か月で約${B.減少率}%へっている（5%をこえる）${B.意図未回答 ? "。自分でへらしたかどうかは未確認" : ""}`); }
+      else if (B.減少率 != null) 自動.push(`体重：6か月の変化は約${B.減少率 > 0 ? "−" : "+"}${Math.abs(B.減少率)}%${B.減少あり ? "（自分でへらした）" : ""}`);
+      else 自動.push("体重：6か月前の体重が入っていません");
+      if (B.やせ) { 体 = true; 自動.push(`BMI ${B.bmi}：低め（${B.やせ線}未満）`); } else 自動.push(`BMI ${B.bmi}：${B.やせ線}以上`);
+    } else if (B.状態 === "むくみ") { 判断不可 = true; 自動.push("むくみ・腹水・心不全・透析があるため、体重とBMIでは判断できません"); }
+    else 自動.push("「からだに合わせる」に年齢・身長・体重を入れると、ここに体重とBMIが出ます");
+    $("#mal-auto").innerHTML = 自動.map((t) => `<li>${esc(t)}</li>`).join("");
+    const 原因 = $("#mal-intake").checked || $("#mal-disease").checked;
+    let 文;
+    if (判断不可) 文 = "体重では判断できません。医師が確認します。";
+    else if (体 && 原因) 文 = "栄養が足りていないサインがあります。医師・管理栄養士がくわしく確認します。";
+    else if (体 || 原因) 文 = "気になる点があります。医師・管理栄養士がくわしく確認します。";
+    else 文 = "この確認だけでは判断できません（筋肉の量などは見ていません）。体重を月に1回はかり、変化を見ていきましょう。";
+    $("#mal-result").textContent = 文;
+  }
+  function 低栄養を消す() {
+    causeBox.querySelectorAll("input").forEach((i) => { i.checked = i.value === "不明"; });
+    $("#mal-intake").checked = false; $("#mal-disease").checked = false; $("#mal-fold").open = false;
+    低栄養を描く();
+  }
+
   /* --- 全体の描画 --- */
   function 描画() {
     const 表示病名 = 状態.病名.size ? 病名一覧.filter((d) => 状態.病名.has(d.key)) : 病名一覧;
     コツを描く(表示病名);
+    低栄養を描く();
     凡例を描く();
     const list = 絞り込む(表示病名);
     const 条件 = [];
